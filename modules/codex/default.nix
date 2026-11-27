@@ -8,7 +8,25 @@
 
   tomlFormat = pkgs.formats.toml {};
 
+  codexWrapper = pkgs.writeShellScriptBin "codex" ''
+    if [[ "$(basename "$0")" != codex || "''${1-}" == --codex-run-as-* ]]; then
+      exec -a "$0" ${lib.getExe pkgs.codex} "$@"
+    fi
+
+    exec -a "$0" ${lib.getExe pkgs.codex} --no-daemon "$@"
+  '';
+
+  codexNoDaemon = pkgs.symlinkJoin {
+    name = "codex-no-daemon";
+    paths = [pkgs.codex];
+    postBuild = ''
+      rm "$out/bin/codex"
+      ln -s ${lib.getExe codexWrapper} "$out/bin/codex"
+    '';
+  };
+
   settings = {
+    model = "gpt-6.2-sol";
     # Always reason deeply, mirrors Claude Code's alwaysThinkingEnabled
     model_reasoning_effort = "high";
     # Terse responses by default, mirrors Claude Code's outputStyle = Concise
@@ -32,7 +50,7 @@ in {
       agentInstructions,
       ...
     }: {
-      home.packages = lib.mkIf enabled [pkgs.codex];
+      home.packages = lib.mkIf enabled [codexNoDaemon];
 
       # Shared global instructions plus Codex-specific Pi delegation guidance.
       home.file.".codex/AGENTS.md" = lib.mkIf enabled {
