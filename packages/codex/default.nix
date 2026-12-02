@@ -7,7 +7,7 @@
 
   codeModeHost = fetchzip {
     url = "https://github.com/openai/codex/releases/download/rust-v${version}/codex-code-mode-host-aarch64-apple-darwin.tar.gz";
-    hash = "sha256-PZdNitIbLgc7thC9PVMuoBlaAo4a7m/acHmPIV6yItk=";
+    hash = "sha256-qYdWf3tTppo+KrBwYfZ8j3Gr3s3djJ3VZTqmayBceX4=";
     stripRoot = false;
   };
 in
@@ -17,17 +17,17 @@ in
 
     src = fetchzip {
       url = "https://github.com/openai/codex/releases/download/rust-v${version}/codex-aarch64-apple-darwin.tar.gz";
-      hash = "sha256-HA+tfkbZ1zudSsOsWrMltwnqzECCCDMfZWq0HQZjTjw=";
+      hash = "sha256-K9ng+pkUlJXESLNL57qyksqELFxdm9HviAfaOhzJrH4=";
       stripRoot = false;
     };
 
     dontUnpack = true;
 
     installPhase = ''
-      mkdir -p $out/bin
-      cp "$src" $out/bin/codex
-      cp ${codeModeHost} $out/bin/codex-code-mode-host
-      chmod +x $out/bin/codex $out/bin/codex-code-mode-host
+      install -Dm755 "$src/codex-aarch64-apple-darwin" "$out/bin/codex"
+      install -Dm755 \
+        "${codeModeHost}/codex-code-mode-host-aarch64-apple-darwin" \
+        "$out/bin/codex-code-mode-host"
     '';
 
     meta = with lib; {
