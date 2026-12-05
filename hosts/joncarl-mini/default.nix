@@ -1,6 +1,11 @@
-{ config, lib, pkgs, username, ... }:
-
 {
+  basecamp,
+  ...
+}: {
+  imports = [basecamp.darwinModules.default];
+
+  services.basecamp.enable = true;
+
   networking.hostName = "joncarl-mini";
 
   nix.enable = false;

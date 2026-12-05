@@ -14,6 +14,8 @@
     home-manager.url = "github:nix-community/home-manager/release-26.05";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
+    basecamp.url = "github:grounded042/basecamp/5237564f1b27c7465a3f28fc3b707136d865480d";
+
     agenix.url = "github:ryantm/agenix";
     colmena.url = "github:zhaofengli/colmena";
 
@@ -82,7 +84,10 @@
           inherit system;
           inherit pkgs;
 
-          specialArgs = {inherit username hyprland currentSystem;};
+          specialArgs = {
+            inherit username hyprland currentSystem;
+            inherit (inputs) basecamp;
+          };
           modules = [
             ./hosts/${hostname}
             ./modules/platforms/${platform}
