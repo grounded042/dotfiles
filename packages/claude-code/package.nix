@@ -29,11 +29,11 @@
 in
   stdenv.mkDerivation (finalAttrs: {
     pname = "claude-code";
-    version = "2.1.237";
+    version = "2.1.333";
 
     src = fetchzip {
       url = "https://registry.npmjs.org/@anthropic-ai/claude-code-${platformStr}/-/claude-code-${platformStr}-${finalAttrs.version}.tgz";
-      hash = "sha256-izl06tM/vVyJs4YfxRGQulaiJBAGuq1KvUUO2qEsrgg=";
+      hash = "sha256-6CNFKJXbaGTVRfXEi/ptRYL38Ly/5D4sLG5c8Fp52lU=";
     };
 
     nativeBuildInputs = [makeWrapper];
@@ -49,6 +49,14 @@ in
         --unset DEV \
         ${lib.optionalString stdenv.hostPlatform.isLinux
         "--prefix PATH : ${lib.makeBinPath [procps bubblewrap socat]}"}
+    ''
+    # wrapProgram renames the real binary to .claude-wrapped and installs a
+    # bash-script wrapper in its place. The real binary ships with no code
+    # signature at all, which fails macOS's Gatekeeper exec-policy check when
+    # spawned via a sandboxed exec path (a plain shell exec never hits that
+    # check). Ad-hoc signing gives it a valid CDHash so the check passes.
+    + lib.optionalString stdenv.hostPlatform.isDarwin ''
+      /usr/bin/codesign --force -s - $out/bin/.claude-wrapped
     '';
 
     meta = {

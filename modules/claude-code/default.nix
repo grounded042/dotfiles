@@ -125,12 +125,20 @@
       ];
     };
   };
+  # lib.recursiveUpdate replaces lists wholesale rather than merging them, so a
+  # naive recursiveUpdate of extraSettings would silently drop this module's
+  # hooks (block-sensitive-files, rtk) whenever extraSettings sets its own hook
+  # for the same event. Merge hooks per-event by concatenating the base and
+  # extra lists instead, so a machine-specific hook (e.g. sbx0's) can be added
+  # alongside these without repeating or clobbering them.
+  mergeHooks = extraHooks:
+    lib.zipAttrsWith (_: lib.concatLists) [(settings.hooks or {}) extraHooks];
 in {
   options.programs.claude-code = {
     extraSettings = lib.mkOption {
       type = lib.types.attrs;
       default = {};
-      description = "Machine-specific settings merged (via recursiveUpdate) into the base Claude Code settings.";
+      description = "Machine-specific settings merged into the base Claude Code settings via recursiveUpdate, except hooks.<event>, which is merged by concatenating the base and extra hook lists (so a machine-specific hook adds alongside this module's hooks rather than replacing them).";
     };
     extraCLAUDEmd = lib.mkOption {
       type = lib.types.lines;
@@ -145,7 +153,8 @@ in {
 
     # Create ~/.claude directory and settings
     home.file = {
-      ".claude/settings.json".text = builtins.toJSON (lib.recursiveUpdate settings config.programs.claude-code.extraSettings);
+      ".claude/settings.json".text = builtins.toJSON (lib.recursiveUpdate settings (config.programs.claude-code.extraSettings
+        // {hooks = mergeHooks (config.programs.claude-code.extraSettings.hooks or {});}));
 
       # Global instructions (applies to all projects), with optional machine-specific additions
       ".claude/CLAUDE.md".text = agentInstructions + lib.optionalString (config.programs.claude-code.extraCLAUDEmd != "") ("\n" + config.programs.claude-code.extraCLAUDEmd);
