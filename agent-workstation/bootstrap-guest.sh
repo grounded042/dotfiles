@@ -59,11 +59,12 @@ else
   local_config=
 fi
 
-privileged=(sudo /usr/bin/env "WORKSTATION_LOCAL_CONFIG=$local_config")
-system_path=$("${privileged[@]}" "$nix" --extra-experimental-features 'nix-command flakes' \
+system_path=$(WORKSTATION_LOCAL_CONFIG="$local_config" \
+  "$nix" --extra-experimental-features 'nix-command flakes' \
   build --no-link --print-out-paths "${flake_flags[@]}" \
   "$guest_flake#darwinConfigurations.agent-workstation.config.system.build.toplevel")
-"${privileged[@]}" "$system_path/sw/bin/darwin-rebuild" \
+sudo -H /usr/bin/env "WORKSTATION_LOCAL_CONFIG=$local_config" \
+  "$system_path/sw/bin/darwin-rebuild" \
   switch --flake "$guest_flake#agent-workstation" "${flake_flags[@]}"
 
 if [[ $# -eq 1 ]]; then
