@@ -3,11 +3,11 @@
   stdenv,
   fetchzip,
 }: let
-  version = "0.169.0";
+  version = "0.177.0";
 
   codeModeHost = fetchzip {
     url = "https://github.com/openai/codex/releases/download/rust-v${version}/codex-code-mode-host-aarch64-apple-darwin.tar.gz";
-    hash = "sha256-qYdWf3tTppo+KrBwYfZ8j3Gr3s3djJ3VZTqmayBceX4=";
+    hash = "sha256-61SMvGEV4w4eLpZZziCIXGTRHuhzySV87FGWqJz5ZU0=";
     stripRoot = false;
   };
 in
@@ -17,7 +17,7 @@ in
 
     src = fetchzip {
       url = "https://github.com/openai/codex/releases/download/rust-v${version}/codex-aarch64-apple-darwin.tar.gz";
-      hash = "sha256-K9ng+pkUlJXESLNL57qyksqELFxdm9HviAfaOhzJrH4=";
+      hash = "sha256-xLXMAdhe1jTv6Ld8zBySNsrY2jHfvAYzRxgjenv0blQ=";
       stripRoot = false;
     };
 

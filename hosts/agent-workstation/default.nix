@@ -1,4 +1,6 @@
-{pkgs, ...}: {
+{pkgs, ...}: let
+  codex = pkgs.callPackage ../../packages/codex {};
+in {
   nixpkgs.hostPlatform = "aarch64-darwin";
   nix.settings.experimental-features = ["nix-command" "flakes"];
 
@@ -23,18 +25,22 @@
     sandbox_mode = "danger-full-access";
     history.persistence = "save-all";
     check_for_update_on_startup = false;
+    tui.copy_on_select = "never";
   };
 
   home-manager = {
     useGlobalPkgs = true;
     useUserPackages = true;
     backupFileExtension = "workstation-backup";
-    sharedModules = [../../modules/development.nix];
+    sharedModules = [
+      ../../modules/development.nix
+      ../../modules/rex
+    ];
     users.agent = {config, ...}: let
       inherit (config.home) homeDirectory;
     in {
       home.stateVersion = "26.05";
-      home.packages = with pkgs; [codex git-lfs swiftlint];
+      home.packages = [codex pkgs.git-lfs pkgs.swiftlint];
       home.file.".codex/AGENTS.md".source = ./agent-context.md;
       programs.git = {
         includes = [{path = "${config.xdg.configHome}/git/identity";}];

@@ -19,7 +19,7 @@ work_dir=$(mktemp -d "$(dirname "$output")/.agent-setup.XXXXXXXX")
 trap 'rm -rf -- "$work_dir"' EXIT
 payload="$work_dir/payload"
 profile="$payload/profile"
-mkdir -p "$profile"/{agent-workstation,hosts/agent-workstation,modules/git}
+mkdir -p "$profile"/{agent-workstation,hosts/agent-workstation,modules/git,modules/rex,packages/codex}
 
 cp "$source_dir"/{bootstrap-guest.sh,install-xcode.sh,configure-agent.sh} "$payload/"
 cp "$source_dir"/{flake.nix,flake.lock} "$profile/agent-workstation/"
@@ -27,6 +27,8 @@ cp "$repo_dir"/hosts/agent-workstation/{default.nix,system.nix,agent-context.md}
 cp "$repo_dir"/modules/{development.nix,ghostty.nix,tmux.nix,zsh.nix} "$profile/modules/"
 cp "$repo_dir/modules/git/shared.nix" "$profile/modules/git/"
 cp -R "$repo_dir"/modules/{ghostty-shader,neovim} "$profile/modules/"
+cp "$repo_dir"/modules/rex/{default.nix,init.lua,theme} "$profile/modules/rex/"
+cp "$repo_dir/packages/codex/default.nix" "$profile/packages/codex/"
 cp -c "$archive" "$payload/Xcode.xip"
 hdiutil makehybrid -hfs -hfs-volume-name AGENT_SETUP -o "$work_dir/setup.dmg" "$payload"
 ln "$work_dir/setup.dmg" "$output"

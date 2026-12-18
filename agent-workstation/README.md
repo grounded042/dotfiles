@@ -59,6 +59,8 @@ Set this up on the Mac mini once it has joined your tailnet. You can use both to
 2. On the Mini, go to **Settings → Server → Pair from Another Device** and copy the **Remote Address** once it is ready. On your client, choose **Add Remote Host…** in Rex and paste that address. Use the QR code in the Mini's Rex settings to pair a mobile Rex client.
 3. Open a terminal on that Rex host and run `agent-workstation list` to verify you can manage the VM. You can start a stopped VM headlessly from this terminal with `agent-workstation run --headless`. Use Screens 5 and the Tart window to interact with the guest desktop.
 
+Home Manager installs the Rex keybindings, custom action, and theme on both the Mini and the guest. Run `rex config reload` locally on the machine running Rex Server. On a Mac with the dotfiles installed, open a local Rex session, press **⌘⇧P**, and run **Apply Dotfiles Settings** to apply the theme, typography, and copy-on-selection preference to that client. The theme import reads the theme file from the client Mac.
+
 [Rex Server settings](https://www.superlogical.com/rex/docs/reference/mac-settings) · [Rex remote access](https://www.superlogical.com/rex/docs/linux/remote-access)
 
 ## Build the golden image
