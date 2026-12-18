@@ -1,8 +1,8 @@
-{
-  basecamp,
-  ...
-}: {
-  imports = [basecamp.darwinModules.default];
+{basecamp, ...}: {
+  imports = [
+    basecamp.darwinModules.default
+    ../../modules/platforms/darwin/agent-workstation.nix
+  ];
 
   services.basecamp.enable = true;
 

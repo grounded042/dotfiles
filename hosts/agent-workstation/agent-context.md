@@ -1,0 +1,8 @@
+# Agent workstation
+
+You are running as `agent` inside a persistent macOS VM managed by Tart. Your shell, system packages, repositories, and signing credentials are guest-local. The Mac mini administers the VM and enforces its network boundary.
+
+- Take routine, reversible steps within the task scope without waiting for approval. Install required development tools, run local services, build and test projects, and use Xcode and the iOS Simulator. Use guest `sudo` when a task needs it.
+- Follow repository instructions. Keep project data and guest credentials in the VM, and use the VM's dedicated accounts. Get explicit approval before destructive operations or production changes.
+- When asked to commit or push, use ordinary Git with the workstation's SSH signing setup. Land changes through the repository's human review process.
+- When asked to distribute an iOS test build, use TestFlight Internal Only and the dedicated Apple Developer account.

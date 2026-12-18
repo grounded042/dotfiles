@@ -123,7 +123,14 @@
       darwinHosts = nixpkgs.lib.filterAttrs (_: config: config.platform == "darwin") hosts;
       nixosHosts = nixpkgs.lib.filterAttrs (_: config: config.platform == "nixos") hosts;
     in {
-      darwinConfigurations = nixpkgs.lib.mapAttrs' mkHost darwinHosts;
+      darwinConfigurations =
+        nixpkgs.lib.mapAttrs' mkHost darwinHosts
+        // {
+          agent-workstation = import ./hosts/agent-workstation/system.nix {
+            inherit darwin home-manager;
+            nixpkgs = inputs.nixpkgs-darwin;
+          };
+        };
       nixosConfigurations = nixpkgs.lib.mapAttrs' mkHost nixosHosts;
     };
   in
@@ -140,10 +147,11 @@
         screen-corners = prev.callPackage (self + "/packages/screencorners") {};
         pi = prev.callPackage (self + "/packages/pi") {};
         rtk = prev.callPackage (self + "/packages/rtk") {};
-        nono = (import inputs.nixpkgs-unstable {
-          inherit (final) system;
-          config.allowUnfree = true;
-        }).nono;
+        nono =
+          (import inputs.nixpkgs-unstable {
+            inherit (final) system;
+            config.allowUnfree = true;
+          }).nono;
         direnv = prev.direnv.overrideAttrs (oldAttrs: {
           doCheck = false;
         });

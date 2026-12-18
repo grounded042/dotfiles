@@ -59,3 +59,8 @@ Use `current_system.nix` to add machine-specific configuration without modifying
 }
 ```
 
+## macOS agent workstation
+
+The Mac mini can run an isolated Tart VM for development. See the [workstation setup and operator guide](agent-workstation/README.md).
+
+Keep site-specific workstation settings, including network addresses, tailnet hostnames, and local volume identifiers, in the local `current_system.nix` override.

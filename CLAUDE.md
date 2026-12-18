@@ -16,6 +16,7 @@ All applications and system settings are declaratively managed through Nix flake
 
 - `joncarl-macbook`: Apple Silicon (aarch64-darwin) macOS machine
 - `pollux`: x86_64-linux NixOS machine
+- `agent-workstation`: Apple Silicon macOS guest running in Tart on the Mac mini
 
 ## Key Commands
 
@@ -53,6 +54,7 @@ modules/
 ├── ghostty-shader/     # cursor.glsl shader symlink
 ├── neovim/             # Full Neovim config with plugins and ftplugins
 ├── quickshell/         # QML desktop shell config and wallpaper
+├── development.nix    # Shared Home Manager tools, shell, and editor profile
 ├── ghostty.nix         # Ghostty terminal with custom color scheme
 ├── hyprland.nix        # Hyprland WM (Linux)
 ├── quickshell.nix      # Quickshell module

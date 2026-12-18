@@ -1,0 +1,62 @@
+{pkgs, ...}: {
+  nixpkgs.hostPlatform = "aarch64-darwin";
+  nix.settings.experimental-features = ["nix-command" "flakes"];
+
+  networking.hostName = "agent-workstation";
+  system.primaryUser = "agent";
+  system.stateVersion = 6;
+  users.users.agent.home = "/Users/agent";
+  security.sudo.extraConfig = ''
+    agent ALL=(ALL:ALL) NOPASSWD: ALL
+  '';
+
+  homebrew = {
+    enable = true;
+    casks = ["google-chrome" "ghostty"];
+  };
+
+  # Only guest defaults belong here. Codex can still write its own user config and sessions.
+  environment.etc."codex/config.toml".source = (pkgs.formats.toml {}).generate "agent-codex.toml" {
+    cli_auth_credentials_store = "keyring";
+    forced_login_method = "chatgpt";
+    approval_policy = "never";
+    sandbox_mode = "danger-full-access";
+    history.persistence = "save-all";
+    check_for_update_on_startup = false;
+  };
+
+  home-manager = {
+    useGlobalPkgs = true;
+    useUserPackages = true;
+    backupFileExtension = "workstation-backup";
+    sharedModules = [../../modules/development.nix];
+    users.agent = {config, ...}: let
+      inherit (config.home) homeDirectory;
+    in {
+      home.stateVersion = "26.05";
+      home.packages = with pkgs; [codex git-lfs swiftlint];
+      home.file.".codex/AGENTS.md".source = ./agent-context.md;
+      programs.git = {
+        includes = [{path = "${config.xdg.configHome}/git/identity";}];
+        settings = {
+          user = {
+            useConfigOnly = true;
+            signingkey = "${homeDirectory}/.ssh/github-signing";
+          };
+          gpg.ssh.allowedSignersFile = "${config.xdg.configHome}/git/allowed_signers";
+          commit.gpgsign = true;
+          tag.gpgsign = true;
+        };
+      };
+      home.file.".ssh/config".text = ''
+        Host github.com
+          User git
+          IdentityFile ~/.ssh/github-auth
+          IdentitiesOnly yes
+
+        Host *
+          ForwardAgent no
+      '';
+    };
+  };
+}

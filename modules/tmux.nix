@@ -74,7 +74,7 @@
       set -g status-justify centre
 
       set -g status-right "#[fg=white,bg=#191919] %H:%M %d-%b-%y "
-      set -g status-left "#[fg=white,bg=#191919] #(layer0 profile current | tr '[:lower:]' '[:upper:]')"
+      set -g status-left "#[fg=white,bg=#191919] #(command -v layer0 >/dev/null && layer0 profile current | tr '[:lower:]' '[:upper:]')"
       set -g window-status-separator "#[fg=white,bg=#191919]|"
       set -g window-status-current-format "#[fg=white,bg=#191919] #I #W #F "
       set -g window-status-format "#[fg=white,bg=#191919] #I #W #F "

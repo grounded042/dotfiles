@@ -9,10 +9,6 @@
   currentSystem,
   ...
 }: let
-  # for some reason we cannot do an overlay of curl so we do this instead
-  custom-curl = pkgs.curl.override {
-    c-aresSupport = true;
-  };
   custom-colmena = colmena.packages.${pkgs.stdenv.hostPlatform.system}.colmena;
   systemCaBundle = "/etc/ssl/certs/ca-certificates.crt";
 
@@ -59,8 +55,6 @@ in {
     if isDarwin
     then "/Users/${username}"
     else "/home/${username}";
-  xdg.enable = true;
-
   home.stateVersion = "22.11";
 
   home.pointerCursor = lib.mkIf isLinux {
@@ -72,31 +66,6 @@ in {
   };
 
   manual.manpages.enable = false;
-
-  home.sessionPath =
-    [
-      "$GOBIN"
-      "$HOME/.npm-packages/bin"
-      "$HOME/.cargo/bin"
-      "$HOME/.local/bin"
-    ]
-    ++ lib.optionals isDarwin [
-      "/opt/local/bin"
-      "/opt/local/sbin"
-      "/opt/homebrew/bin"
-    ];
-
-  home.file.".npmrc".text = lib.mkDefault ''
-    prefix=~/.npm-packages
-    registry=https://registry.npmjs.org/
-    ignore-scripts=true
-    min-release-age=7
-    strict-ssl=true
-    audit=true
-    engine-strict=true
-    prefer-offline=true
-    fund=false
-  '';
 
   programs.alacritty = {
     enable = true;
@@ -191,38 +160,7 @@ in {
     };
   };
 
-  programs.bat = {
-    enable = true;
-    # TODO: look at config!
-  };
-
-  programs.direnv = {
-    enable = true;
-    enableFishIntegration = false;
-  };
-
-  programs.eza = {
-    enable = true;
-  };
-
-  programs.fzf = {
-    enable = true;
-    enableZshIntegration = true;
-  };
-
-  programs.go = {
-    enable = true;
-    package = pkgs.go;
-    env = {
-      GOPATH = "${config.home.homeDirectory}/go";
-      GOBIN = "${config.home.homeDirectory}/go/bin";
-    };
-  };
-
   home.sessionVariables = {
-    GOPATH = "${config.home.homeDirectory}/go";
-    GOBIN = "${config.home.homeDirectory}/go/bin";
-
     # Route CLI/runtime TLS clients that honor these variables through the
     # Nix-managed bundle. Node otherwise prefers its embedded Mozilla roots.
     SSL_CERT_FILE = systemCaBundle;
@@ -234,16 +172,10 @@ in {
     NODE_OPTIONS = "--use-openssl-ca";
   };
 
-  programs.jq.enable = true;
-
   imports = [
     currentSystem.home
-    ./modules/neovim
+    ./modules/development.nix
     ./modules/git
-    ./modules/tmux.nix
-    ./modules/zsh.nix
-    ./modules/ghostty.nix
-    ./modules/ghostty-shader
     ./modules/rex
     ./modules/claude-code
     ./modules/jujutsu.nix
@@ -272,104 +204,14 @@ in {
     source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock";
   };
 
-  home.file.".config/pip/pip.conf".text = ''
-    [global]
-    index-url = https://pypi.org/simple/
-    require-hashes = true
-  '';
-
   home.file.".digrc".text = "@1.1.1.1";
   home.file.".curlrc".text = ''--doh-url "https://1.1.1.1/dns-query"'';
 
   # TODO: services.gpg-agent
   # TODO: xdg
 
-  home.packages = with pkgs;
-    [
-      ack
-      autoconf
-      automake
-      awscli2
-      btop
-      cargo
-      cmake
-      custom-colmena
-      custom-curl
-      rtk
-      c-ares
-      delta
-      difftastic
-      dig
-      duckdb
-      dyff
-      exiftool
-      findutils
-      gh
-      git
-      gnugrep
-      gnumake
-      gnupg
-      gnused
-      gofumpt
-      gopls
-      graphviz
-      grpcurl
-      html-tidy
-      htop
-      hugo
-      hurl
-      hwatch
-      imagemagick
-      kind
-      iperf
-      # kcat  # Temporarily disabled due to avro-c++ build issue
-      kubectl
-      ldns
-      libtool
-      (lua.withPackages (
-        ps:
-          with ps; [
-            luacheck
-            cjson
-            basexx
-          ]
-      ))
-      lua-language-server
-      lynx
-      miller
-      moreutils
-      mosh
-      nginx
-      niv
-      nixd
-      alejandra
-      nmap
-      openssl
-      pkg-config
-      protobuf
-      # putty  # Temporarily disabled due to gtk+3 build issue
-      pyenv
-      nodejs_24
-      postgresql
-      redis
-      ripgrep
-      rustc
-      rust-analyzer
-      shellcheck
-      sipcalc
-      tailwindcss_4
-      templ
-      tmux
-      tree-sitter
-      typescript-language-server
-      unbound
-      vegeta
-      wakeonlan
-      yadm
-      yarn
-      yq-go
-      zola
-    ]
+  home.packages =
+    [custom-colmena]
     # pollux gets op via programs._1password (modules/platforms/nixos/default.nix);
     # nix-darwin has no equivalent module, so the CLI is user-scoped on macOS only
     ++ lib.optionals isDarwin [pkgs._1password-cli]
