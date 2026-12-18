@@ -2,8 +2,7 @@
 -- dotfiles while leaving Rex's native shortcuts available.
 local prefix = "ctrl+s>"
 
--- Apply reproducible client preferences (theme, font, selection, and interface
--- density) matching the Ghostty dotfiles config. Run once per client from the
+-- Apply the dotfiles theme, typography, and client preferences. Run once per client from the
 -- Command Palette ("Apply Dotfiles Settings") whenever these settings change.
 rex.action({
   name = "apply_dotfiles_settings",
@@ -21,9 +20,10 @@ rex.action({
     })
     rex.client.queue("client.theme.change", { name = "joncarl" })
 
-    -- Dark appearance and compact pane spacing (matching Ghostty's 2px padding).
+    -- Dark Glass interface with Comfortable pane spacing.
     rex.client.queue("client.setting.interface.appearance.scheme", { value = "dark" })
-    rex.client.queue("client.setting.interface.panes.density", { value = "compact" })
+    rex.client.queue("client.setting.interface.appearance.style", { value = "glass" })
+    rex.client.queue("client.setting.interface.panes.density", { value = "comfortable" })
 
     -- Typography matching Ghostty (Monaco 12pt).
     rex.client.queue("client.setting.terminal.typography.font", { value = "Monaco" })

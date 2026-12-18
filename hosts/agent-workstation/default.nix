@@ -25,7 +25,10 @@ in {
     sandbox_mode = "danger-full-access";
     history.persistence = "save-all";
     check_for_update_on_startup = false;
-    tui.copy_on_select = "never";
+    tui = {
+      copy_on_select = "never";
+      fullscreen_transcript = false;
+    };
   };
 
   home-manager = {
