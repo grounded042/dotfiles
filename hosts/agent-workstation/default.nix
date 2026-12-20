@@ -19,6 +19,8 @@ in {
 
   # Only guest defaults belong here. Codex can still write its own user config and sessions.
   environment.etc."codex/config.toml".source = (pkgs.formats.toml {}).generate "agent-codex.toml" {
+    model = "gpt-6.2-sol";
+    model_reasoning_effort = "high";
     cli_auth_credentials_store = "file";
     features.daemon_auto_start = false;
     forced_login_method = "chatgpt";
