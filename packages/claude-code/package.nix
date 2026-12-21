@@ -29,11 +29,11 @@
 in
   stdenv.mkDerivation (finalAttrs: {
     pname = "claude-code";
-    version = "2.1.333";
+    version = "2.1.347";
 
     src = fetchzip {
       url = "https://registry.npmjs.org/@anthropic-ai/claude-code-${platformStr}/-/claude-code-${platformStr}-${finalAttrs.version}.tgz";
-      hash = "sha256-6CNFKJXbaGTVRfXEi/ptRYL38Ly/5D4sLG5c8Fp52lU=";
+      hash = "sha256-/YCoygqTupnWNGIAVQMqmaZXUIgBfEmRouT6CyYrfyQ=";
     };
 
     nativeBuildInputs = [makeWrapper];
