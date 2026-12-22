@@ -131,7 +131,13 @@
             nixpkgs = inputs.nixpkgs-darwin;
           };
         };
-      nixosConfigurations = nixpkgs.lib.mapAttrs' mkHost nixosHosts;
+      nixosConfigurations =
+        nixpkgs.lib.mapAttrs' mkHost nixosHosts
+        // {
+          agent-workstation-docker = import ./hosts/agent-workstation-docker/system.nix {
+            inherit nixpkgs;
+          };
+        };
     };
   in
     (mkConfigurations {})

@@ -14,6 +14,7 @@ Run this as agent in the persistent VM.
   bash configure-agent.sh github 'Display Name' verified-email@example.com
   bash configure-agent.sh verify-git [git@github.com:OWNER/REPO.git]
   bash configure-agent.sh codex
+  bash configure-agent.sh docker [DOCKER_HOST]
 EOF
 }
 
@@ -98,6 +99,65 @@ case "$command" in
       codex login
       codex login status
     fi
+    ;;
+  docker)
+    [[ $# -le 2 ]] || fail "specify at most one Docker host name or IP address"
+    docker_host=${2:-agent-docker.local}
+    [[ -n $docker_host && $docker_host != -* && ! $docker_host =~ [[:space:]] ]] ||
+      fail "invalid Docker host: $docker_host"
+    command -v docker >/dev/null 2>&1 ||
+      fail "docker CLI not found; rebuild the macOS guest profile first"
+
+    ssh_dir="$HOME/.ssh"
+    ssh_conf_dir="$ssh_dir/config.d"
+    docker_key="$ssh_dir/docker-engine"
+    docker_known_hosts="$ssh_dir/docker_known_hosts"
+    install -d -m 0700 "$ssh_dir" "$ssh_conf_dir"
+    exec 9>>"$ssh_dir/.docker-setup.lock"
+    /usr/bin/lockf -t 0 9 || fail "Docker setup is already running"
+
+    generate_key "$docker_key" "agent@agent-workstation-docker"
+    cat > "$ssh_conf_dir/docker" <<EOF
+Host agent-docker
+  HostName $docker_host
+  User docker
+  IdentityFile ~/.ssh/docker-engine
+  IdentitiesOnly yes
+  ForwardAgent no
+  StrictHostKeyChecking yes
+  CheckHostIP no
+  UserKnownHostsFile ~/.ssh/docker_known_hosts
+  ServerAliveInterval 30
+  ServerAliveCountMax 3
+EOF
+    chmod 0600 "$ssh_conf_dir/docker"
+    touch "$docker_known_hosts"
+    chmod 0600 "$docker_known_hosts"
+
+    if docker context inspect agent-docker >/dev/null 2>&1; then
+      docker context update agent-docker --docker 'host=ssh://agent-docker' >/dev/null
+    else
+      docker context create agent-docker --docker 'host=ssh://agent-docker' >/dev/null
+    fi
+    docker context use agent-docker >/dev/null
+
+    printf '\nDedicated Docker SSH public key (%s.pub):\n' "$docker_key"
+    cat "$docker_key.pub"
+
+    if ! /usr/bin/nc -G 3 -z "$docker_host" 22 >/dev/null 2>&1; then
+      printf '\n%s is not reachable on port 22 yet.\n' "$docker_host"
+      printf 'On the Mac mini, create and start the Linux Docker VM with the public key above, then re-run this command.\n'
+      exit 0
+    fi
+
+    if ! ssh-keygen -F "$docker_host" -f "$docker_known_hosts" >/dev/null 2>&1; then
+      printf '\nCompare the SSH fingerprint below with the Linux VM Tart console before typing yes:\n'
+      ssh -o StrictHostKeyChecking=ask -o BatchMode=no -o ConnectTimeout=5 agent-docker true
+    fi
+
+    docker version
+    docker compose version
+    docker buildx version
     ;;
   help|-h|--help) usage ;;
   *) usage >&2; fail "unknown command $command" ;;

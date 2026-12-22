@@ -46,8 +46,17 @@ in {
       inherit (config.home) homeDirectory;
     in {
       home.stateVersion = "26.05";
-      home.packages = [codex pkgs.git-lfs pkgs.swiftlint];
+      home.packages = [
+        codex
+        pkgs.docker-buildx
+        pkgs.docker-client
+        pkgs.docker-compose
+        pkgs.git-lfs
+        pkgs.swiftlint
+      ];
       home.file.".codex/AGENTS.md".source = ./agent-context.md;
+      home.file.".docker/cli-plugins/docker-compose".source = "${pkgs.docker-compose}/libexec/docker/cli-plugins/docker-compose";
+      home.file.".docker/cli-plugins/docker-buildx".source = "${pkgs.docker-buildx}/libexec/docker/cli-plugins/docker-buildx";
       programs.git = {
         includes = [{path = "${config.xdg.configHome}/git/identity";}];
         settings = {
@@ -61,6 +70,8 @@ in {
         };
       };
       home.file.".ssh/config".text = ''
+        Include ~/.ssh/config.d/*
+
         Host github.com
           User git
           IdentityFile ~/.ssh/github-auth

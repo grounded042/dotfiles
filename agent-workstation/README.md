@@ -37,7 +37,7 @@ sudo darwin-rebuild switch --flake .#agent-workstation --no-update-lock-file
    };
    ```
 
-4. Run `agent-workstation prepare` on the Mini. It prepares the workstation storage directory, disables host IPv4 and IPv6 on the selected Ethernet service, and brings up the link. It checks that the selected device does not carry the host's default route. Run it again if macOS brings down the dedicated link.
+4. Run `agent-workstation prepare` on the Mini. It prepares the workstation storage directory, disables host IPv4 and IPv6 on the selected Ethernet service, and brings up the link. It checks that the selected device does not carry the host's default route. The module also adds a narrow `sudo` rule for `/sbin/ifconfig <bridgeInterface> up` so `run` and `docker-run` automatically bring the link back up if macOS downs it after a VM shutdown.
 
 Start Tart as your regular Mac mini user after login, with its login keychain unlocked. The launcher requires the configured volume and an active bridge with no host IP addresses for VM boots. [Tart host login requirements](https://tart.run/faq/#headless-machines)
 
@@ -111,6 +111,65 @@ bash "$HOME/agent-workstation/configure-agent.sh" verify-git git@github.com:OWNE
 
 - Run `bash "$HOME/agent-workstation/configure-agent.sh" codex` in the guest and complete ChatGPT sign-in if prompted. The guest configuration stores Codex credentials in `~/.codex/auth.json`, saves history, enables autonomous shell access, and disables automatic daemon startup. After switching from Keychain storage, run the sign-in step again if needed. Codex reads the VM's operating guidance from `~/.codex/AGENTS.md` at session start. Start a test session and check `codex resume` after restarting. [Codex configuration reference](https://developers.openai.com/codex/config-reference) · [Global Codex guidance](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 - Invite the dedicated Apple Account as an App Store Connect **Developer**. Restrict it to designated apps where the team and certificate permissions allow. Sign in from **Xcode → Settings → Accounts**, leave iCloud signed out, and install any required distribution certificate or provisioning profile. Archive and upload a **TestFlight Internal Only** build. Check processing, internal availability, and the account's App Review and release restrictions. [Apple Developer roles](https://developer.apple.com/help/account/access/roles) · [TestFlight Internal Only](https://developer.apple.com/documentation/Xcode/distributing-your-app-for-beta-testing-and-releases)
+
+## Docker Engine peer VM
+
+Nested virtualization is unavailable inside macOS Tart guests, so Docker Engine runs in a persistent ARM64 NixOS Tart VM (`agent-workstation-docker`, default 4 vCPUs, 8 GiB RAM, 80 GB virtual disk) bridged to the same Agent VLAN. Docker listens only on its Linux Unix socket, defaults published container ports to Linux `127.0.0.1`, drops non-loopback container ingress, and accepts key-only SSH as `docker` with no host shares or credentials.
+
+### Provision Docker (without interrupting the macOS VM)
+
+1. On the Mac mini, apply the updated host profile (`darwin-rebuild-mini switch --no-gc`). Do not run `agent-workstation prepare` while the macOS VM is running.
+2. In the running macOS VM, update the guest profile and generate the dedicated Docker SSH key and context:
+
+   ```sh
+   cd "$HOME/dotfiles"
+   git pull --ff-only
+   sudo darwin-rebuild switch --flake .#agent-workstation --no-update-lock-file
+   bash agent-workstation/configure-agent.sh docker
+   ```
+
+   Copy the printed `ssh-ed25519 ...` public key. (If mDNS `.local` resolution is unavailable on the bridge, pass the Linux VM's Agent VLAN IP as an argument instead of the default `agent-docker.local`.)
+3. On the Mac mini, build and create the NixOS VM in one command, then boot it:
+
+   ```sh
+   agent-workstation docker-create 'ssh-ed25519 AAAA... agent@agent-workstation-docker'
+   agent-workstation docker-run
+   ```
+
+   `docker-create` builds the pure `nixosConfigurations.agent-workstation-docker` EFI image (via the Mini's Linux builder), creates an 80 GB Tart VM without overwriting an existing VM, and writes the public key to a read-only ISO attached to the Linux VM. On boot, the Tart console prints the Linux VM's ED25519 SSH host key fingerprint.
+4. Back in the macOS VM, run `bash agent-workstation/configure-agent.sh docker` again. Compare the SSH host key fingerprint prompt against the Linux Tart console before typing `yes`. The script pins the key in `~/.ssh/docker_known_hosts`, selects the `agent-docker` Docker context, and checks `docker version`, `docker compose version`, and `docker buildx version`.
+
+### Day-to-day Docker operation
+
+- Start or stop the Linux engine independently of the macOS VM from the Mac mini:
+
+  ```sh
+  agent-workstation docker-run --headless
+  agent-workstation docker-stop
+  ```
+
+  Images and named volumes persist on the Linux VM's virtual disk across stops.
+- Forward loopback container ports from Linux to macOS over SSH when running local services or tests:
+
+  ```sh
+  ssh -N -L 127.0.0.1:PORT:127.0.0.1:PORT agent-docker
+  ```
+
+  Repeat `-L` for each needed port (for example, database and object-storage ports during integration tests). `docker build` sends macOS checkout files to the Linux engine automatically, while runtime bind mounts resolve on the Linux VM rather than macOS.
+- Verify isolation after provisioning: confirm `ss -tlnp` on Linux shows no Docker TCP API port, direct connections from another machine to published container ports fail, and connections from the Linux VM or a container to trusted LAN or gateway management addresses fail.
+
+### Context recovery, key rotation, and Linux VM rebuilds
+
+- **Recreate the Docker context:** Run `bash agent-workstation/configure-agent.sh docker [DOCKER_HOST]` in the macOS VM. It reuses the existing key pair and refreshes `~/.ssh/config.d/docker` and the `agent-docker` context.
+- **Rotate the dedicated SSH key:** In the macOS VM, remove `~/.ssh/docker-engine` and `~/.ssh/docker-engine.pub`, then run `bash agent-workstation/configure-agent.sh docker` to generate a new pair. On the Mac mini, install the new public key and restart the Linux VM (retaining Docker volumes):
+
+  ```sh
+  agent-workstation docker-set-key 'ssh-ed25519 AAAA... agent@agent-workstation-docker'
+  agent-workstation docker-stop
+  agent-workstation docker-run --headless
+  ```
+
+- **Re-establish host-key trust after rebuilding the Linux VM:** After deliberately removing and recreating `agent-workstation-docker`, remove `~/.ssh/docker_known_hosts` in the macOS VM and re-run `bash agent-workstation/configure-agent.sh docker` to verify the new console fingerprint.
 
 ## Operate and recover
 
