@@ -174,12 +174,18 @@ build_docker_raw_image() {
     build --no-link --print-out-paths --no-update-lock-file
   )
   if [[ -n ${WORKSTATION_LINUX_BUILDER:-} ]]; then
+    local user git_ssh_cmd
+    user=$(/usr/bin/id -un)
+    git_ssh_cmd="/usr/bin/sudo -n -H -u $user -- /usr/bin/ssh"
     build_args+=(--option builders "$WORKSTATION_LINUX_BUILDER")
+    build_args+=("$WORKSTATION_DOTFILES#nixosConfigurations.agent-workstation-docker.config.system.build.image")
+    image_dir=$(/usr/bin/sudo /usr/bin/env "GIT_SSH_COMMAND=$git_ssh_cmd" "$nix_bin" "${build_args[@]}") ||
+      fail "failed to build NixOS Docker VM image"
+  else
+    build_args+=("$WORKSTATION_DOTFILES#nixosConfigurations.agent-workstation-docker.config.system.build.image")
+    image_dir=$("$nix_bin" "${build_args[@]}") ||
+      fail "failed to build NixOS Docker VM image"
   fi
-  build_args+=("$WORKSTATION_DOTFILES#nixosConfigurations.agent-workstation-docker.config.system.build.image")
-
-  image_dir=$("$nix_bin" "${build_args[@]}") ||
-    fail "failed to build NixOS Docker VM image (if aarch64-linux builder requires root, build it with sudo nix build and pass the .raw path to docker-create)"
   raw_path="$image_dir/agent-workstation-docker.raw"
   [[ -f $raw_path ]] || fail "expected raw image at $raw_path"
   printf '%s\n' "$raw_path"
