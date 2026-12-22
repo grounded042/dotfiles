@@ -38,7 +38,7 @@ in {
 
   homebrew = {
     enable = true;
-    casks = lib.optionals (currentSystem.enableTailscale or false) ["tailscale"];
+    casks = lib.optionals ((currentSystem.enableTailscale or false) && !config.services.tailscale.enable) ["tailscale"];
     onActivation = {
       autoUpdate = true;
       cleanup = "none";

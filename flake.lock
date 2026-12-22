@@ -59,18 +59,18 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1796492537,
-        "narHash": "sha256-15YpqC7iQB+wD467ODqUoPWao9rPFNIaHlg5Yha3zxs=",
-        "owner": "grounded042",
-        "repo": "basecamp",
-        "rev": "5237564f1b27c7465a3f28fc3b707136d865480d",
-        "type": "github"
+        "lastModified": 1797434487,
+        "narHash": "sha256-+2/4tUY9yJUaMNQKPQVwMLArGssLNMZG6bBmIXshHtc=",
+        "ref": "refs/heads/main",
+        "rev": "3906de67d54d309e03d0c61606afb90dd018fbf8",
+        "revCount": 74,
+        "type": "git",
+        "url": "ssh://git@github.com/grounded042/basecamp.git"
       },
       "original": {
-        "owner": "grounded042",
-        "repo": "basecamp",
-        "rev": "5237564f1b27c7465a3f28fc3b707136d865480d",
-        "type": "github"
+        "rev": "3906de67d54d309e03d0c61606afb90dd018fbf8",
+        "type": "git",
+        "url": "ssh://git@github.com/grounded042/basecamp.git"
       }
     },
     "colmena": {
