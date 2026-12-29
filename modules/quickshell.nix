@@ -1,10 +1,7 @@
-{ config, lib, pkgs, quickshell, ... }:
+{ pkgs, ... }:
 
 {
-  # Install quickshell package
-  home.packages = [
-    quickshell.packages.${pkgs.stdenv.hostPlatform.system}.default
-  ];
+  home.packages = [ pkgs.quickshell ];
 
   # Create quickshell config directory
   xdg.configFile."quickshell" = {

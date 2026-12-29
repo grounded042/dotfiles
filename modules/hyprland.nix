@@ -3,6 +3,9 @@
 {
   wayland.windowManager.hyprland = {
     enable = true;
+    # Keep the existing generated hyprland.conf format explicit while the
+    # configuration is migrated from Hyprland's newer Lua mode.
+    configType = "hyprlang";
     
     settings = {
       monitor = "HDMI-A-1,3440x1440,auto,1.25";
@@ -191,7 +194,7 @@
 
         # Window tiling shortcuts
         "$mainMod, P, pseudo,"
-        "$mainMod, T, togglesplit,"
+        "$mainMod, T, layoutmsg, togglesplit"
       ];
       
       bindel = [
@@ -218,8 +221,10 @@
       windowrule = [
         "match:class ^(chromium-browser)$, immediate on"
         "match:class ^(chromium)$, immediate on"
+        # 1Password's unlock window can be clipped at the bottom when tiled.
+        "match:class ^(1Password|1password)$, float on, center on, size 560 760"
         "match:class .*, suppress_event maximize"
-        "match:class ^$, match:title ^$, match:xwayland true, float on, fullscreen off, pin off"
+        "match:class ^$, match:title ^$, match:xwayland true, no_focus on"
         "match:class ^steam_app_.*, fullscreen on"
       ];
     };

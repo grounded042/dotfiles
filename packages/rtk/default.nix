@@ -8,7 +8,7 @@ let
 
   hashes = {
     aarch64-apple-darwin = "sha256-7SXfONB8r9NwD3sanPd0uFeLKvkpOpJOfvuf0grEw5U=";
-    x86_64-unknown-linux-musl = "sha256-/4oed2ZJbhdSkaha7KHcl8n/bfM+UeWJPR+8eP6ipgk=";
+    x86_64-unknown-linux-musl = "sha256-Tbgr8wo0ucwHCKHFcGDiUzGkEzPI7gmDazm7OThuPPE=";
   };
 in
 stdenv.mkDerivation rec {

@@ -1,6 +1,7 @@
 {
   # Set this to your system username
-  username = "your-username";
+  username = "joncarl";
+  enableCodex = true;
   configuration = {
     config,
     pkgs,

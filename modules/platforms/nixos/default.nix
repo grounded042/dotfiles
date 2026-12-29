@@ -8,7 +8,7 @@
 
   home-manager.sharedModules = [
     hyprland.homeManagerModules.default
-    ../../hyprland.nix
+    ../../hyprland-lua.nix
     ../../waybar.nix
     ../../quickshell.nix
   ];
@@ -45,15 +45,17 @@
 
   services.greetd = {
     enable = true;
+    useTextGreeter = true;
     settings = {
       default_session = {
-        command = "${pkgs.greetd.tuigreet}/bin/tuigreet --time --cmd start-hyprland";
+        command = "${pkgs.tuigreet}/bin/tuigreet --time --cmd start-hyprland";
         user = "greeter";
       };
     };
   };
 
   services.pulseaudio.enable = false;
+  services.upower.enable = true;
   security.rtkit.enable = true;
   services.pipewire = {
     enable = true;
@@ -72,6 +74,14 @@
   programs._1password-gui = {
     enable = true;
     polkitPolicyOwners = [ username ];
+    # The rich SSH approval dialog can be clipped on native Wayland.
+    package = pkgs._1password-gui.overrideAttrs (old: {
+      postFixup = (old.postFixup or "") + ''
+        wrapProgram "$out/bin/1password" \
+          --unset NIXOS_OZONE_WL \
+          --add-flags "--ozone-platform=x11"
+      '';
+    });
   };
 
 

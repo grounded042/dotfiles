@@ -11,13 +11,16 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.efi.efiSysMountPoint = "/boot";
+  # Show the NixOS/Windows boot menu and wait for an explicit selection.
+  boot.loader.timeout = null;
+  boot.loader.systemd-boot.consoleMode = "max";  # Force menu to show
 
-  # Use kernel 6.18
+  # NixOS 26.05's current 6.18 LTS kernel line; flake updates track patches.
   boot.kernelPackages = pkgs.linuxPackages_6_18;
 
   services.xserver.videoDrivers = [ "amdgpu" ];
 
-  # RDNA 4 (RX 9070 XT) - Mesa 25.2.6 from nixos-25.11 (RADV is default)
+  # RDNA 4 (RX 9070 XT) - use the current nixpkgs Mesa/RADV stack.
   hardware.graphics = {
     enable = true;
     enable32Bit = true;
@@ -46,6 +49,6 @@
 
   programs.gamescope = {
     enable = true;
-    capSysNice = true;
+    capSysNice = false;
   };
 }

@@ -19,10 +19,9 @@
     agenix.url = "github:ryantm/agenix";
     colmena.url = "github:zhaofengli/colmena";
 
-    quickshell.url = "git+https://git.outfoxxed.me/outfoxxed/quickshell?rev=dacfa9de829ac7cb173825f593236bf2c21f637e";
-    quickshell.inputs.nixpkgs.follows = "nixpkgs";
+    quickshell.url = "git+https://git.outfoxxed.me/quickshell/quickshell?rev=9b0f339b19057f4731bf3b48293307d7ef241671";
 
-    hyprland.url = "github:hyprwm/Hyprland/v0.54.3";
+    hyprland.url = "github:hyprwm/Hyprland/v0.57.2";
   };
 
   outputs = {
