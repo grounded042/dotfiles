@@ -20,6 +20,15 @@
 
   services.xserver.videoDrivers = [ "amdgpu" ];
 
+  # 1Password uses Secret Service to persist account MFA authorization.
+  services.gnome.gnome-keyring.enable = true;
+
+  environment.systemPackages = with pkgs; [
+    bubblewrap
+    kdePackages.dolphin
+    playerctl
+  ];
+
   # RDNA 4 (RX 9070 XT) - use the current nixpkgs Mesa/RADV stack.
   hardware.graphics = {
     enable = true;

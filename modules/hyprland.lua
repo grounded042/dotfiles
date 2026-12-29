@@ -44,22 +44,23 @@ hl.animation({ leaf = "fade", enabled = false })
 hl.device({ name = "epic-mouse-v1", sensitivity = -0.5 })
 
 local function cmd(command) return hl.dsp.exec_cmd(command) end
-local function dispatch(command) return cmd("hyprctl dispatch " .. command) end
 
 hl.bind("SUPER + Q", hl.dsp.window.close())
 hl.bind("SUPER + W", hl.dsp.window.close())
-hl.bind("SUPER + SHIFT + Q", dispatch("exit"))
+hl.bind("SUPER + SHIFT + Q", hl.dsp.exit())
 hl.bind("SUPER + RETURN", cmd(terminal))
 hl.bind("SUPER + E", cmd(file_manager))
 hl.bind("SUPER + SPACE", cmd(menu))
-hl.bind("SUPER + F", dispatch("fullscreen"))
+hl.bind("SUPER + F", hl.dsp.window.fullscreen({ action = "toggle", mode = "fullscreen" }))
 hl.bind("SUPER + SHIFT + F", hl.dsp.window.float({ action = "toggle" }))
+hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
+hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
-for key, direction in pairs({ H = "l", L = "r", K = "u", J = "d" }) do
-  hl.bind("SUPER + " .. key, dispatch("movefocus " .. direction))
+for key, direction in pairs({ H = "left", L = "right", K = "up", J = "down" }) do
+  hl.bind("SUPER + " .. key, hl.dsp.focus({ direction = direction }))
 end
-for key, direction in pairs({ left = "l", right = "r", up = "u", down = "d" }) do
-  hl.bind("SUPER + " .. key, dispatch("movefocus " .. direction))
+for _, direction in ipairs({ "left", "right", "up", "down" }) do
+  hl.bind("SUPER + " .. direction, hl.dsp.focus({ direction = direction }))
 end
 for workspace = 1, 10 do
   local key = workspace % 10
@@ -70,13 +71,17 @@ hl.bind("SUPER + S", hl.dsp.workspace.toggle_special("magic"))
 hl.bind("SUPER + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic", follow = true }))
 hl.bind("SUPER + CTRL + right", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind("SUPER + CTRL + left", hl.dsp.focus({ workspace = "e-1" }))
-hl.bind("SUPER + P", dispatch("pseudo"))
-hl.bind("SUPER + T", dispatch("layoutmsg togglesplit"))
+hl.bind("SUPER + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
+hl.bind("SUPER + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
+hl.bind("SUPER + P", hl.dsp.window.pseudo())
+hl.bind("SUPER + T", hl.dsp.layout("togglesplit"))
 
-hl.bind("XF86AudioRaiseVolume", cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { ["repeat"] = true })
-hl.bind("XF86AudioLowerVolume", cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { ["repeat"] = true })
-hl.bind("XF86AudioMute", cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { ["repeat"] = true })
-hl.bind("XF86AudioMicMute", cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { ["repeat"] = true })
+hl.bind("XF86AudioRaiseVolume", cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume", cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { locked = true, repeating = true })
+hl.bind("XF86AudioMute", cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true })
+hl.bind("XF86AudioMicMute", cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true })
+hl.bind("XF86MonBrightnessUp", cmd("brightnessctl -e4 -n2 set 5%+"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", cmd("brightnessctl -e4 -n2 set 5%-"), { locked = true, repeating = true })
 hl.bind("XF86AudioNext", cmd("playerctl next"), { locked = true })
 hl.bind("XF86AudioPause", cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPlay", cmd("playerctl play-pause"), { locked = true })
