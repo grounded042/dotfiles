@@ -1,5 +1,19 @@
 {pkgs, ...}: let
   codex = pkgs.callPackage ../../packages/codex {};
+  blender = pkgs.blender.override {
+    manifold = pkgs.manifold.overrideAttrs (old:
+      pkgs.lib.optionalAttrs (old.version == "3.5.0") {
+        # Backport the upstream fix for the macOS normals test crash.
+        patches =
+          (old.patches or [])
+          ++ [
+            (pkgs.fetchpatch {
+              url = "https://github.com/elalish/manifold/commit/d3d2b513843602fd09d7c22b6ba68df2bacd4d8e.patch";
+              hash = "sha256-1Gu6fo0NbgD1l8nTudrQ7VnY95X5y23W56KZwLYExZQ=";
+            })
+          ];
+      });
+  };
 in {
   nixpkgs.hostPlatform = "aarch64-darwin";
   nix.settings.experimental-features = ["nix-command" "flakes"];
@@ -47,8 +61,8 @@ in {
     in {
       home.stateVersion = "26.05";
       home.packages = [
+        blender
         codex
-        pkgs.blender
         pkgs.docker-buildx
         pkgs.docker-client
         pkgs.docker-compose
