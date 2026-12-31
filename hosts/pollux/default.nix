@@ -1,9 +1,47 @@
-{ config, lib, pkgs, username, ... }:
+{ config, lib, pkgs, username, rex, rex-rune, ... }:
 
+let
+  # Blender 5.1.1 ships RDNA 4 (gfx1201) Cycles HIP and HIP-RT kernels, but
+  # NixOS links Blender against LLVM 19 while ROCm's libamd_comgr uses LLVM 22.
+  # Preloading libamd_comgr avoids LLVM symbol collision segfaults during GPU init.
+  blenderHip = pkgs.symlinkJoin {
+    name = "blender-hip-${pkgs.blender.version}";
+    paths = [ (pkgs.blender.override { rocmSupport = true; }) ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/blender \
+        --prefix LD_PRELOAD : "${pkgs.rocmPackages.rocm-comgr}/lib/libamd_comgr.so"
+    '';
+  };
+in
 {
   imports = [
     ./hardware-configuration.nix
   ];
+
+  home-manager.sharedModules = [
+    rex.homeManagerModules.default
+    {
+      programs.rex.enable = true;
+      services.rex = {
+        enable = true;
+        tailscale = {
+          enable = true;
+          hostname = "rex-pollux";
+        };
+      };
+    }
+  ];
+
+  # Keep user services (such as the personal Rex server) running at boot and across logouts.
+  users.users.${username}.linger = true;
+
+  # Preserve Rex's binary directory at the front of PATH in interactive shells.
+  environment.interactiveShellInit = ''
+    if [ -n "$REX_BIN_DIR" ]; then
+      export PATH="$REX_BIN_DIR:$PATH"
+    fi
+  '';
 
   networking.hostName = "pollux";
   time.timeZone = "America/Denver";
@@ -24,12 +62,23 @@
   services.gnome.gnome-keyring.enable = true;
 
   environment.systemPackages = with pkgs; [
+    benchup
+    blenderHip
     bubblewrap
     kdePackages.dolphin
     playerctl
+    rex-rune.packages.${pkgs.stdenv.hostPlatform.system}.default
+    rocmPackages.rocminfo
   ];
 
-  # RDNA 4 (RX 9070 XT) - use the current nixpkgs Mesa/RADV stack.
+  # Rex Rune binary cache
+  nix.settings = {
+    extra-substituters = [ "https://rex-rune.cachix.org" ];
+    extra-trusted-public-keys = [ "rex-rune.cachix.org-1:a4YAUumUdnqntmKL5x1x7tg5v6JQ7Th2S8oBIZlO71E=" ];
+  };
+
+  # RDNA 4 (RX 9070 XT) - use the current nixpkgs Mesa/RADV stack + ROCm runtime.
+  hardware.amdgpu.opencl.enable = true;
   hardware.graphics = {
     enable = true;
     enable32Bit = true;

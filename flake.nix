@@ -22,6 +22,14 @@
     quickshell.url = "git+https://git.outfoxxed.me/quickshell/quickshell?rev=9b0f339b19057f4731bf3b48293307d7ef241671";
 
     hyprland.url = "github:hyprwm/Hyprland/v0.57.2";
+
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # Keep rex-rune's own nixpkgs pin so its Cachix binary cache hits cleanly.
+    rex-rune.url = "github:shuv1337/rex-rune/v0.25.1";
   };
 
   outputs = {
@@ -33,6 +41,8 @@
     colmena,
     quickshell,
     hyprland,
+    rex,
+    rex-rune,
     ...
   } @ inputs: let
     inherit (darwin.lib) darwinSystem;
@@ -84,7 +94,7 @@
           inherit pkgs;
 
           specialArgs = {
-            inherit username hyprland currentSystem hostname;
+            inherit username hyprland rex rex-rune currentSystem hostname;
             inherit (inputs) basecamp;
           };
           modules = [
@@ -152,6 +162,7 @@
         screen-corners = prev.callPackage (self + "/packages/screencorners") {};
         pi = prev.callPackage (self + "/packages/pi") {};
         rtk = prev.callPackage (self + "/packages/rtk") {};
+        benchup = prev.callPackage (self + "/packages/benchup") {};
         nono =
           (import inputs.nixpkgs-unstable {
             inherit (final) system;
