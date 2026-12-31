@@ -1,6 +1,8 @@
 # macOS agent workstation
 
-One persistent Tart VM serves all projects. Screens 5, Apple Screen Sharing, SSH, and any Rex session connect to the Mac mini. Use the Tart window and the guest's Terminal to work inside the VM. The guest uses the Agent VLAN for outbound internet.
+Run as `agent` in the persistent ARM64 Tart VM on the Mac mini. The current guest runs macOS 27.3 with Xcode 27.3, the iOS Simulator, and Blender 5.1.1. Keep project files and credentials inside the VM.
+
+Screens 5, Apple Screen Sharing, SSH, and any Rex session connect to the Mac mini. Use the Tart window and the guest's Terminal to work inside the VM. The guest uses the Agent VLAN for outbound internet.
 
 ## Apply the profile in an existing VM
 
@@ -107,14 +109,30 @@ bash "$HOME/agent-workstation/configure-agent.sh" verify-git git@github.com:OWNE
 
 `verify-git` creates and verifies a signed commit and tag in a temporary repo, then checks read access to the supplied remote. Check GitHub's host key fingerprint when SSH first prompts. To check write access and GitHub verification, push a signed test commit on a branch and confirm its **Verified** badge. [GitHub host keys](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints)
 
-### Codex and Apple Developer
+Use ordinary Git with the workstation's SSH commit signing. Land changes through human review.
 
-- Run `bash "$HOME/agent-workstation/configure-agent.sh" codex` in the guest and complete ChatGPT sign-in if prompted. The guest configuration stores Codex credentials in `~/.codex/auth.json`, saves history, enables autonomous shell access, and disables automatic daemon startup. After switching from Keychain storage, run the sign-in step again if needed. Codex reads the VM's operating guidance from `~/.codex/AGENTS.md` at session start. Start a test session and check `codex resume` after restarting. [Codex configuration reference](https://developers.openai.com/codex/config-reference) · [Global Codex guidance](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
-- Invite the dedicated Apple Account as an App Store Connect **Developer**. Restrict it to designated apps where the team and certificate permissions allow. Sign in from **Xcode → Settings → Accounts**, leave iCloud signed out, and install any required distribution certificate or provisioning profile. Archive and upload a **TestFlight Internal Only** build. Check processing, internal availability, and the account's App Review and release restrictions. [Apple Developer roles](https://developer.apple.com/help/account/access/roles) · [TestFlight Internal Only](https://developer.apple.com/documentation/Xcode/distributing-your-app-for-beta-testing-and-releases)
+### Codex
+
+Run `bash "$HOME/agent-workstation/configure-agent.sh" codex` in the guest and complete ChatGPT sign-in if prompted. The guest configuration stores Codex credentials in `~/.codex/auth.json`, saves history, enables autonomous shell access, and disables automatic daemon startup. After switching from Keychain storage, run the sign-in step again if needed. Codex reads the VM's operating guidance from `~/.codex/AGENTS.md` at session start. Start a test session and check `codex resume` after restarting. [Codex configuration reference](https://developers.openai.com/codex/config-reference) · [Global Codex guidance](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
+
+### Apple signing
+
+1. Keep the App Store Connect API key at the **Developer** role. Store its configuration in `~/.config/appstoreconnect/config.env` inside the guest, with `ASC_KEY_PATH`, `ASC_KEY_ID`, and `ASC_ISSUER_ID`. Keep the API private key in the guest and leave iCloud signed out. [Apple Developer roles](https://developer.apple.com/help/account/access/roles)
+2. Generate the signing private key and certificate signing request (CSR) inside the guest. Have an **Account Holder** or **Admin** issue the Apple Distribution certificate from that CSR. Install the certificate in the dedicated signing keychain for headless signing. Keep the signing private key inside the guest.
+3. Install an App Store Connect provisioning profile for each app that matches its bundle ID and the VM's Apple Distribution certificate.
+
+### TestFlight Internal Only
+
+1. Archive the app with native `xcodebuild` using manual distribution signing, the VM's Apple Distribution certificate, and the matching provisioning profile.
+2. Export and upload with `xcodebuild -exportArchive`. Set `signingStyle=manual`, `method=app-store-connect`, `destination=upload`, and `testFlightInternalTestingOnly=true` in `ExportOptions.plist`. Set `signingCertificate` to `Apple Distribution` and map bundle IDs to their profiles with `provisioningProfiles`.
+3. Source `~/.config/appstoreconnect/config.env` inside the guest. Authenticate the upload with the Developer API key using `-allowProvisioningUpdates`, `-authenticationKeyPath "$ASC_KEY_PATH"`, `-authenticationKeyID "$ASC_KEY_ID"`, and `-authenticationKeyIssuerID "$ASC_ISSUER_ID"`.
+4. After processing, verify the build is marked `INTERNAL_ONLY` in App Store Connect. Obtain separate authorization for a public release. [TestFlight Internal Only](https://developer.apple.com/documentation/Xcode/distributing-your-app-for-beta-testing-and-releases)
 
 ## Docker Engine peer VM
 
 Nested virtualization is unavailable inside macOS Tart guests, so Docker Engine runs in a persistent ARM64 NixOS Tart VM (`agent-workstation-docker`, default 4 vCPUs, 8 GiB RAM, 80 GB virtual disk) bridged to the same Agent VLAN. Docker listens only on its Linux Unix socket, defaults published container ports to Linux `127.0.0.1`, drops non-loopback container ingress, and accepts key-only SSH as `docker` with no host shares or credentials.
+
+The `agent-docker` context connects over SSH to the current peer running Docker Engine 29.6.1.
 
 ### Provision Docker (without interrupting the macOS VM)
 
@@ -155,7 +173,7 @@ Nested virtualization is unavailable inside macOS Tart guests, so Docker Engine 
   ssh -N -L 127.0.0.1:PORT:127.0.0.1:PORT agent-docker
   ```
 
-  Repeat `-L` for each needed port (for example, database and object-storage ports during integration tests). `docker build` sends macOS checkout files to the Linux engine automatically, while runtime bind mounts resolve on the Linux VM rather than macOS.
+  Repeat `-L` for each needed port (for example, database and object-storage ports during integration tests). Close the SSH forward when finished. `docker build` sends macOS checkout files to the Linux engine automatically. Runtime bind mounts resolve on the Linux VM.
 - Verify isolation after provisioning: confirm `ss -tlnp` on Linux shows no Docker TCP API port, direct connections from another machine to published container ports fail, and connections from the Linux VM or a container to trusted LAN or gateway management addresses fail.
 
 ### Context recovery, key rotation, and Linux VM rebuilds
