@@ -48,6 +48,7 @@ in {
       home.stateVersion = "26.05";
       home.packages = [
         codex
+        pkgs.blender
         pkgs.docker-buildx
         pkgs.docker-client
         pkgs.docker-compose
